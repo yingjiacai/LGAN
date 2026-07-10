@@ -1,0 +1,18 @@
+# Core ML
+torch>=2.0.0
+
+# Ray for parallel MCTS evaluation
+ray>=2.0.0
+
+# Data & scientific computing
+numpy>=1.21.5
+pandas>=1.5.0
+scipy>=1.10.0
+
+# Visualization (heatmaps, training curves)
+matplotlib>=3.5.0
+seaborn>=0.12.0
+
+# Note: open_spiel is NOT listed here because it compiles C++ code
+# via cmake and will fail without system build tools (cmake, g++, python3-dev).
+# Run setup.sh instead, which handles OpenSpiel installation with pre-flight checks.
