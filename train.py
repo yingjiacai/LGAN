@@ -30,6 +30,7 @@ def _eval_one_seed(model_state, params_dict, seed, num_games, game_str,
     import pyspiel
     from open_spiel.python import rl_environment
     from src.agent_factory import create_agent
+    from src.evaluation import agents_in_eval_mode
     from src.paralledized_MCTS import RootParallelMCTSAgent
 
     # Deterministic settings (Ray workers don't inherit module-level config)
@@ -61,14 +62,15 @@ def _eval_one_seed(model_state, params_dict, seed, num_games, game_str,
     p1_rewards = []
     p2_rewards = []
     try:
-        for _ in range(num_games):
-            ts = env.reset()
-            while not ts.last():
-                cur = ts.observations["current_player"]
-                out = agents_list[cur].step(ts, is_evaluation=True)
-                ts = env.step([out.action])
-            p1_rewards.append(ts.rewards[0])
-            p2_rewards.append(ts.rewards[1])
+        with agents_in_eval_mode([agent]):
+            for _ in range(num_games):
+                ts = env.reset()
+                while not ts.last():
+                    cur = ts.observations["current_player"]
+                    out = agents_list[cur].step(ts, is_evaluation=True)
+                    ts = env.step([out.action])
+                p1_rewards.append(ts.rewards[0])
+                p2_rewards.append(ts.rewards[1])
     finally:
         mcts.close()
 
@@ -349,4 +351,3 @@ if __name__ == "__main__":
             ttt(params, folder=args.name+"_seed_"+args.seed+"/", random_seed=int(args.seed))
         case _:
             raise NotImplementedError(f"Unknown mode: {args.mode}")
-    

@@ -6,6 +6,8 @@ import seaborn as sns
 import os
 import torch
 
+from .evaluation import agents_in_eval_mode
+
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUTS_DIR = os.path.join(PROJECT_DIR, "outputs")
 
@@ -49,15 +51,16 @@ def test_p1_vs_p2(agents, env, test_group_size=1000, verbose=False):
         print(out_str)
     total_rewards_p1 = []
     total_rewards_p2 = []
-    for _ in range(test_group_size):
-        time_step = env.reset()
-        while not time_step.last():
-            agent_to_act = agents[time_step.observations["current_player"]]
-            agent_output = agent_to_act.step(time_step, is_evaluation=True)
-            time_step = env.step([agent_output.action])
-        # Episode is over, step all agents with final info state.
-        total_rewards_p1.append(time_step.rewards[0])
-        total_rewards_p2.append(time_step.rewards[1])
+    with agents_in_eval_mode(agents):
+        for _ in range(test_group_size):
+            time_step = env.reset()
+            while not time_step.last():
+                agent_to_act = agents[time_step.observations["current_player"]]
+                agent_output = agent_to_act.step(time_step, is_evaluation=True)
+                time_step = env.step([agent_output.action])
+            # Episode is over, step all agents with final info state.
+            total_rewards_p1.append(time_step.rewards[0])
+            total_rewards_p2.append(time_step.rewards[1])
     winrate_p1 = np.sum(np.array(total_rewards_p1) > 0) / test_group_size
     winrate_p2 = np.sum(np.array(total_rewards_p2) > 0) / test_group_size
     if verbose:

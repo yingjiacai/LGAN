@@ -12,20 +12,14 @@ from run_experiments import run_batch
 # ──────────────────────────────────────────────
 
 EXPERIMENTS = [
-    #"Breakthrough_Masked_DQN",
-    #"Breakthrough_Unmasked_DQN",
-    #"Breakthrough_LGAN_DQN_512_4_24_mean",
-    #"Breakthrough_LGAN_A2C_512_4_24_mean",
-    #"Breakthrough_LGAN_DQN_512_2_24_mean",
-    #"Breakthrough_LGAN_DQN_512_1_24_mean",
-    #"Breakthrough_CNN_DQN",
-    #"Breakthrough_CNN_A2C",
-    "Othello_LGAN_DQN_512_4_24_mean",
+    "Breakthrough_CNN_DQN",
+    "Breakthrough_CNN_A2C",
+    "Breakthrough_Masked_DQN",
+    "Breakthrough_Unmasked_DQN",
     "Othello_CNN_DQN",
     "Othello_CNN_A2C",
-    "Othello_LGAN_A2C_512_4_24_mean",
-    "Othello_Unmasked_DQN",
     "Othello_Masked_DQN",
+    "Othello_Unmasked_DQN",
     "Othello_MLP_A2C",
 ]
 

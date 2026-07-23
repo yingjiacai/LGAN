@@ -169,6 +169,7 @@ class DQNAgent:
             self.rewards = np.zeros((buffer_size,), dtype=np.float32)
             self.dones = np.zeros((buffer_size,), dtype=np.float32)
             self.legal_masks = np.zeros((buffer_size, num_actions), dtype=np.float32)
+            self.next_legal_masks = np.zeros((buffer_size, num_actions), dtype=np.float32)
 
         def add(self, state, action, next_state, reward, done, legal_mask=None, next_legal_mask=None):
             self.states[self.index, :] = np.asarray(state)
@@ -178,6 +179,8 @@ class DQNAgent:
             self.dones[self.index] = done
             if legal_mask is not None:
                 self.legal_masks[self.index, :] = np.asarray(legal_mask)
+            if next_legal_mask is not None:
+                self.next_legal_masks[self.index, :] = np.asarray(next_legal_mask)
             self.count += 1
             self.index += 1
             self.index = self.index % len(self.rewards)
@@ -195,7 +198,10 @@ class DQNAgent:
             rewards = torch.tensor(self.rewards[indices], dtype=torch.float32, device=self.device)
             dones = torch.tensor(self.dones[indices], dtype=torch.float32, device=self.device)  # 1.0 if done else 0.0
             legal_masks = torch.tensor(self.legal_masks[indices, :], dtype=torch.bool, device=self.device)
-            return states, next_states, actions, rewards, dones, legal_masks
+            next_legal_masks = torch.tensor(
+                self.next_legal_masks[indices, :], dtype=torch.bool, device=self.device)
+            return (states, next_states, actions, rewards, dones,
+                    legal_masks, next_legal_masks)
 
 class Unmasked_DQNAgent(DQNAgent):
     def __init__(self, params):
@@ -207,7 +213,7 @@ class Unmasked_DQNAgent(DQNAgent):
        
     def train(self):
         # DDQN: next action is selected by policy_net, value is from target_net
-        states, next_states, actions, rewards, dones, _ = self.buffer.get()
+        states, next_states, actions, rewards, dones, _, _ = self.buffer.get()
         self.optimizer.zero_grad()
         q_pred = self.policy_net(states)[np.arange(self.batch_size), actions]
         with torch.no_grad():
@@ -245,12 +251,12 @@ class Masked_DQNAgent(Unmasked_DQNAgent):
 
     def train(self):
         # DDQN: next action is selected by policy_net, value is from target_net
-        states, next_states, actions, rewards, dones, legal_masks = self.buffer.get()
+        states, next_states, actions, rewards, dones, _, next_legal_masks = self.buffer.get()
         self.optimizer.zero_grad()
         q_pred = self.policy_net(states)[np.arange(self.batch_size), actions]
         with torch.no_grad():
             q_next_policy = self.policy_net(next_states)
-            q_next_policy[~legal_masks] = float('-inf')
+            q_next_policy[~next_legal_masks] = float('-inf')
             next_actions = torch.argmax(q_next_policy, dim=1)
             q_next_target = self.target_net(next_states)
             q_next_pred = q_next_target.gather(1, next_actions.unsqueeze(1)).squeeze(1)
@@ -337,7 +343,7 @@ class LGAN_DQNAgent(DQNAgent):
 
     def train(self):
         # Buffer stores augmented state (legal_mask + observation).
-        states, next_states, actions, rewards, dones, _ = self.buffer.get()
+        states, next_states, actions, rewards, dones, _, _ = self.buffer.get()
         self.optimizer.zero_grad()
         q_pred = self.policy_net(states)[np.arange(self.batch_size), actions]
         with torch.no_grad():
